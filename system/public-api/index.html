@@ -2387,8 +2387,10 @@ terms of three characters or fewer must match a whole word; with several terms, 
 <p><code>/node/{id}</code> returns the node's public fields (from a fixed whitelist: grounding, MeSH and Wikipedia identifiers,
 description, modality, domain, metric, origin, stage, tokens, documents, access, contamination, training use, and
 so on), <code>url</code>, <code>links</code> grouped by relation (incoming relations suffixed <code>(in)</code>, at most 25 per relation, numeric edge
-values such as <code>value</code> and <code>metric</code> kept), <code>link_count</code>, and an <code>evaluation</code> block for models and evaluated
-benchmarks. Unknown id: 404.</p>
+values such as <code>value</code> and <code>metric</code> kept; a <code>measured_on</code> link carries its <code>readings</code>, one per benchmark, and a
+training link read from a model card carries <code>split</code> and <code>via</code>), <code>link_count</code>, and an <code>evaluation</code> block for models
+and evaluated benchmarks. A concept node carries <code>eval_accuracy</code> (by family and benchmark, no pooled value) and a
+model node <code>card_training</code> (the notes read from its model card). Unknown id: 404.</p>
 <p><code>/neighborhood</code> takes <code>ids</code> (comma-separated, at most 12). It returns <code>nodes[]</code> (each with <code>role: seed</code> or <code>link</code>, up
 to 14 links per seed) and <code>edges[]</code> of <code>{from, to, rel}</code>, at most 400.</p>
 <h4 id="get-datasets-and-get-datasetsslug"><code>GET /datasets</code> and <code>GET /datasets/{slug}</code><a class="headerlink" href="#get-datasets-and-get-datasetsslug" title="Permanent link">&para;</a></h4>
@@ -2503,6 +2505,12 @@ curl<span class="w"> </span>-s<span class="w"> </span><span class="s1">'https://
 <a href="../../metadata/benchmarks/">Benchmarks</a>.</p>
 <h2 id="changelog">Changelog<a class="headerlink" href="#changelog" title="Permanent link">&para;</a></h2>
 <ul>
+<li><strong>Fields and data, 2026-11-28 (the version stays 1.4.0).</strong> <code>/node</code> serves three things it left out before: the
+  <code>readings</code> of each <code>measured_on</code> link (one per benchmark of MedQA, MedMCQA, PubMedQA, MedXpertQA and AfriMed-QA,
+  each with <code>acc</code>, <code>n</code>, <code>ckpt</code> and the ledger <code>record</code>; no value is pooled over benchmarks), <code>split</code> and <code>via</code> on
+  training links read from a model card (17 for Nemotron), and the node fields <code>eval_accuracy</code> and <code>card_training</code>
+  (37 model nodes). <code>/stats</code> <code>datasets.by_access</code> now counts access classes only; a row's sentence about access is in
+  its <code>access_note</code>. 6,437 nodes and 17,633 edges.</li>
 <li><strong>Data, 2026-11-26 (no API change).</strong> Graph nodes for the single-cell program (MeSH Single-Cell Analysis and
   Single-Cell Gene Expression Analysis; models <code>model-scmlp</code>, <code>model-foundsc</code>, <code>model-lefoundsc</code>, <code>model-scgfm</code>; the
   841-file human CELLxGENE Census pull, the training sets built from it, and the single-cell benchmarks), for the Murmur
