@@ -166,8 +166,9 @@ Counts on the live site since 2026-11-28 (panAtlas `cb4fc4ac`): 34 nodes carry `
 (23 `specialty`, 9 `concept`, the `root` and the `gate`); 136 `measured_on` edges, 34 for each of
 KOS-V4, KOS-V5, BioMedLM and Qwen3-4B-Instruct; 548 readings (MedMCQA 132, AfriMed-QA 132,
 PubMedQA 108, MedXpertQA 96, MedQA 80). Many rest on few questions: 332 on fewer than 30. The
-explorer shows one benchmark at a time and dims a reading with fewer than 30 questions; it shows no
-figure pooled over benchmarks.
+explorer shows one benchmark at a time and no figure pooled over benchmarks. Each reading is shown with
+its question count and a 95 % interval (Wilson). A reading on fewer than 30 questions is dimmed and is
+left out of the Spearman correlation of training exposure against accuracy.
 
 ## Registry scores: `model_scores` and `scores`
 
