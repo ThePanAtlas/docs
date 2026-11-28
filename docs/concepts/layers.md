@@ -171,7 +171,7 @@ Three kinds of content therefore sit side by side, and the data marks which is w
 | Concept relatedness | Cosine between concept anchors, kept at 0.72 or above | `related` with `sim` |
 | Benchmark topics | Item → concept mapping (judge-gated) | `covers_topic` with `n`; node `topics_status` |
 | Benchmark grounding | Rule: a benchmark reaches a MeSH-grounded concept through `covers_topic`, `tests` or `covers` | `grounded_in` with `via: mesh:<UI>` |
-| Per-concept accuracy | Per-item correctness joined to the item mapping | `measured_on` with `acc`, `n`; `eval_accuracy` with `ckpt` |
+| Per-concept accuracy | Per-item correctness joined to the item mapping, one reading per benchmark (never pooled) | `measured_on` with `readings` and `basis` (ledger records); `eval_accuracy` by benchmark with `ckpt` and `record` |
 | Artifact type of a benchmark | Rule from the `task_format` facet unless overridden | `artifact_type_via` |
 | Composite model score | Mean over the fixed 21-benchmark battery | `overall`, `battery_n` |
 

@@ -17,7 +17,7 @@ panAtlas data, can be placed on the concept map.
 |---|---|---|---|---|
 | 1 | Document → concept | Each benchmark item → a MeSH or Wikipedia concept | `qconcept` and `qconcept2` mappings; `covers_topic` edges; ontology facet `concept_fit` | Built for 21 (first mapping) and 20 (judge-gated) benchmarks |
 | 2 | Concept × capability | What the item is about × what kind of task | Concept nodes × the `capability` facet and `tests` edges | Built |
-| 3 | Model × (concept × capability) | Per-item correctness rolled up to per-concept accuracy | `eval_accuracy` on concept nodes; `measured_on` edges | Built for 5 model families on 5 medical QA benchmarks |
+| 3 | Model × (concept × capability) | Per-item correctness rolled up to per-concept accuracy, one reading per benchmark | `eval_accuracy` on concept nodes; `measured_on` edges with `readings` | Built for 4 model families on 5 medical QA benchmarks; no value is pooled over benchmarks |
 | 4 | Training ↔ evaluation overlap | Per-concept training exposure against evaluation accuracy | `trained_on`, `sft_trained_on`, `stage_trained_on` edges; concept `corpus_docs`; `stats.type_topic_gap` | Built for KOS models (training data known) |
 | 5 | Decontamination | Evaluation item ↔ training-ledger membership | Benchmark `decontam` block | Checked for 16 of 106 language benchmarks |
 | 6 | Benchmark characterization | The 26-dimension ontology | Registry `audit` and ontology facets | Built for 106 benchmarks |
@@ -36,7 +36,7 @@ flowchart LR
     M -- "scored {value, metric}" --> B
     M -- "scored {value, metric, mean_rank}" --> D
     M -- "evaluated_on" --> B
-    M -- "measured_on {acc, n}" --> C
+    M -- "measured_on {readings[]}" --> C
     B -- "covers_topic {n}" --> C
     D -- "test_set_of" --> B
     D -- "derived_from" --> D2["source dataset"]
@@ -47,7 +47,7 @@ flowchart LR
 | `model` `scored` → `llm-benchmark` | 6 | A reference score of one model release on one benchmark; carries `value`, `metric`, `variant` |
 | `model` `scored` → `dataset` | 79 | A predictor model's aggregate score on a frozen suite dataset; carries `value`, `metric`, `mean_rank` or `ratio_to_published`, `src: link_predictors` |
 | `model` `evaluated_on` → `llm-benchmark` | 8 | The model was evaluated on the benchmark (no score on the edge) |
-| `model` `measured_on` → concept | 104 | Accuracy on the items mapped to that concept; carries `acc`, `n` |
+| `model` `measured_on` → concept | 136 | Accuracy on the items mapped to that concept, one reading per benchmark; carries `readings`, `basis`, `via` (no `acc` or `n` of its own) |
 | `dataset` `test_set_of` → `benchmark` | 14 | A dataset is the held-out test set of an imaging benchmark |
 | `dataset` `derived_from` → `dataset` | 3 | A suite dataset was built from a source dataset |
 | `model` `evaluated_by` → `eval-suite` | 2 | KOS models belong to the KOS evaluation suite |
@@ -130,19 +130,44 @@ the first item-to-concept mapping. Only clean one-to-one, count-matched joins ar
 Families at HEAD: `kos-v4`, `kos-v5`, `kos-v6`, `biomedlm`, `qwen3-4b-instruct`.
 
 `enrich_graph.py` folds this into the graph. It keeps only the five medical QA benchmarks (MedQA,
-MedXpertQA, MedMCQA, PubMedQA, AfriMed-QA) and excludes `kos-v6` (`EXCLUDE_MODELS`, marked
-"unreleased"). For each concept it writes:
+MedMCQA, PubMedQA, MedXpertQA, AfriMed-QA) and excludes `kos-v6` (`EXCLUDE_MODELS`, marked
+"unreleased"). The rule is one reading per model, concept, benchmark and set of weights: no value is
+pooled over benchmarks. Each reading is the ledger record of family `slices` for that run and concept
+(`web/measured_on_basis.py`), and the build stops if a record is missing or does not give the `n` and
+`correct` of `concept_accuracy.json`. For each concept the graph has:
 
 ```json
 "eval_accuracy": {
-  "<family>": { "acc": 0.1748, "n": 103,
-                "benchmarks": { "medqa": { "n": 24, "acc": 0.2083, "ckpt": "<checkpoint>" } } }
+  "<family>": {
+    "benchmarks": {
+      "medqa":    { "acc": 0.4,    "n": 10,  "ckpt": "<checkpoint>", "record": "ev-…" },
+      "medmcqa":  { "acc": 0.3517, "n": 290, "ckpt": "<checkpoint>", "record": "ev-…" }
+    }
+  }
 }
 ```
 
-and one `measured_on` edge per (model, concept) with `acc` and `n`. At HEAD 26 nodes carry
-`eval_accuracy` (6 `concept`, 18 `specialty`, the `root` and the `gate`), and there are 104
-`measured_on` edges. Every per-benchmark entry records `ckpt`, the exact checkpoint that produced it.
+and one `measured_on` edge per (model, concept) that carries the same readings:
+
+```json
+{ "from": "model-kos-v4", "to": "concept-pharmacology", "rel": "measured_on", "built_by": "enrich_graph",
+  "readings": [ { "benchmark": "bench-medqa", "acc": 0.0, "n": 10, "ckpt": "<checkpoint>", "record": "ev-…" }, … ],
+  "basis": [ "ev-…", … ],
+  "via": "one reading for each benchmark; no value is pooled over benchmarks",
+  "readings_on": "two sets of weights of one family" }
+```
+
+A family has no `acc` or `n` of its own, and neither has the edge. Readings are in the benchmark order
+above, one per benchmark on which the concept has a question. `readings_on` marks an edge whose
+readings name more than one checkpoint: KOS-V4 is read on the instruct model for three benchmarks and
+on the pre-trained model for two.
+
+Counts on the live site since 2026-11-28 (panAtlas `cb4fc4ac`): 34 nodes carry `eval_accuracy`
+(23 `specialty`, 9 `concept`, the `root` and the `gate`); 136 `measured_on` edges, 34 for each of
+KOS-V4, KOS-V5, BioMedLM and Qwen3-4B-Instruct; 548 readings (MedMCQA 132, AfriMed-QA 132,
+PubMedQA 108, MedXpertQA 96, MedQA 80). Many rest on few questions: 332 on fewer than 30. The
+explorer shows one benchmark at a time and dims a reading with fewer than 30 questions; it shows no
+figure pooled over benchmarks.
 
 ## Registry scores: `model_scores` and `scores`
 
