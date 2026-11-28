@@ -2031,8 +2031,9 @@ on the pre-trained model for two.</p>
 (23 <code>specialty</code>, 9 <code>concept</code>, the <code>root</code> and the <code>gate</code>); 136 <code>measured_on</code> edges, 34 for each of
 KOS-V4, KOS-V5, BioMedLM and Qwen3-4B-Instruct; 548 readings (MedMCQA 132, AfriMed-QA 132,
 PubMedQA 108, MedXpertQA 96, MedQA 80). Many rest on few questions: 332 on fewer than 30. The
-explorer shows one benchmark at a time and dims a reading with fewer than 30 questions; it shows no
-figure pooled over benchmarks.</p>
+explorer shows one benchmark at a time and no figure pooled over benchmarks. Each reading is shown with
+its question count and a 95 % interval (Wilson). A reading on fewer than 30 questions is dimmed and is
+left out of the Spearman correlation of training exposure against accuracy.</p>
 <h2 id="registry-scores-model_scores-and-scores">Registry scores: <code>model_scores</code> and <code>scores</code><a class="headerlink" href="#registry-scores-model_scores-and-scores" title="Permanent link">&para;</a></h2>
 <p>Two fields of <code>benchmarks_llm.json</code> carry results (see <a href="../benchmarks/">Benchmarks</a>):</p>
 <table>
