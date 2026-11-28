@@ -206,8 +206,10 @@ terms of three characters or fewer must match a whole word; with several terms, 
 `/node/{id}` returns the node's public fields (from a fixed whitelist: grounding, MeSH and Wikipedia identifiers,
 description, modality, domain, metric, origin, stage, tokens, documents, access, contamination, training use, and
 so on), `url`, `links` grouped by relation (incoming relations suffixed ` (in)`, at most 25 per relation, numeric edge
-values such as `value` and `metric` kept), `link_count`, and an `evaluation` block for models and evaluated
-benchmarks. Unknown id: 404.
+values such as `value` and `metric` kept; a `measured_on` link carries its `readings`, one per benchmark, and a
+training link read from a model card carries `split` and `via`), `link_count`, and an `evaluation` block for models
+and evaluated benchmarks. A concept node carries `eval_accuracy` (by family and benchmark, no pooled value) and a
+model node `card_training` (the notes read from its model card). Unknown id: 404.
 
 `/neighborhood` takes `ids` (comma-separated, at most 12). It returns `nodes[]` (each with `role: seed` or `link`, up
 to 14 links per seed) and `edges[]` of `{from, to, rel}`, at most 400.
@@ -304,6 +306,12 @@ The evaluation records themselves are described in [Evaluation records](../metad
 
 ## Changelog
 
+- **Fields and data, 2026-11-28 (the version stays 1.4.0).** `/node` serves three things it left out before: the
+  `readings` of each `measured_on` link (one per benchmark of MedQA, MedMCQA, PubMedQA, MedXpertQA and AfriMed-QA,
+  each with `acc`, `n`, `ckpt` and the ledger `record`; no value is pooled over benchmarks), `split` and `via` on
+  training links read from a model card (17 for Nemotron), and the node fields `eval_accuracy` and `card_training`
+  (37 model nodes). `/stats` `datasets.by_access` now counts access classes only; a row's sentence about access is in
+  its `access_note`. 6,437 nodes and 17,633 edges.
 - **Data, 2026-11-26 (no API change).** Graph nodes for the single-cell program (MeSH Single-Cell Analysis and
   Single-Cell Gene Expression Analysis; models `model-scmlp`, `model-foundsc`, `model-lefoundsc`, `model-scgfm`; the
   841-file human CELLxGENE Census pull, the training sets built from it, and the single-cell benchmarks), for the Murmur
