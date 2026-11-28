@@ -1785,9 +1785,9 @@ panAtlas data, can be placed on the concept map.</p>
 <tr>
 <td>3</td>
 <td>Model × (concept × capability)</td>
-<td>Per-item correctness rolled up to per-concept accuracy</td>
-<td><code>eval_accuracy</code> on concept nodes; <code>measured_on</code> edges</td>
-<td>Built for 5 model families on 5 medical QA benchmarks</td>
+<td>Per-item correctness rolled up to per-concept accuracy, one reading per benchmark</td>
+<td><code>eval_accuracy</code> on concept nodes; <code>measured_on</code> edges with <code>readings</code></td>
+<td>Built for 4 model families on 5 medical QA benchmarks; no value is pooled over benchmarks</td>
 </tr>
 <tr>
 <td>4</td>
@@ -1823,7 +1823,7 @@ items or on a dataset. The graph and the evaluation index express this with thes
     M -- "scored {value, metric}" --&gt; B
     M -- "scored {value, metric, mean_rank}" --&gt; D
     M -- "evaluated_on" --&gt; B
-    M -- "measured_on {acc, n}" --&gt; C
+    M -- "measured_on {readings[]}" --&gt; C
     B -- "covers_topic {n}" --&gt; C
     D -- "test_set_of" --&gt; B
     D -- "derived_from" --&gt; D2["source dataset"]</code></pre>
@@ -1853,8 +1853,8 @@ items or on a dataset. The graph and the evaluation index express this with thes
 </tr>
 <tr>
 <td><code>model</code> <code>measured_on</code> → concept</td>
-<td style="text-align: right;">104</td>
-<td>Accuracy on the items mapped to that concept; carries <code>acc</code>, <code>n</code></td>
+<td style="text-align: right;">136</td>
+<td>Accuracy on the items mapped to that concept, one reading per benchmark; carries <code>readings</code>, <code>basis</code>, <code>via</code> (no <code>acc</code> or <code>n</code> of its own)</td>
 </tr>
 <tr>
 <td><code>dataset</code> <code>test_set_of</code> → <code>benchmark</code></td>
@@ -2002,16 +2002,37 @@ the first item-to-concept mapping. Only clean one-to-one, count-matched joins ar
 </code></pre></div>
 <p>Families at HEAD: <code>kos-v4</code>, <code>kos-v5</code>, <code>kos-v6</code>, <code>biomedlm</code>, <code>qwen3-4b-instruct</code>.</p>
 <p><code>enrich_graph.py</code> folds this into the graph. It keeps only the five medical QA benchmarks (MedQA,
-MedXpertQA, MedMCQA, PubMedQA, AfriMed-QA) and excludes <code>kos-v6</code> (<code>EXCLUDE_MODELS</code>, marked
-"unreleased"). For each concept it writes:</p>
+MedMCQA, PubMedQA, MedXpertQA, AfriMed-QA) and excludes <code>kos-v6</code> (<code>EXCLUDE_MODELS</code>, marked
+"unreleased"). The rule is one reading per model, concept, benchmark and set of weights: no value is
+pooled over benchmarks. Each reading is the ledger record of family <code>slices</code> for that run and concept
+(<code>web/measured_on_basis.py</code>), and the build stops if a record is missing or does not give the <code>n</code> and
+<code>correct</code> of <code>concept_accuracy.json</code>. For each concept the graph has:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">"eval_accuracy"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="nt">"&lt;family&gt;"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"acc"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.1748</span><span class="p">,</span><span class="w"> </span><span class="nt">"n"</span><span class="p">:</span><span class="w"> </span><span class="mi">103</span><span class="p">,</span>
-<span class="w">                </span><span class="nt">"benchmarks"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"medqa"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"n"</span><span class="p">:</span><span class="w"> </span><span class="mi">24</span><span class="p">,</span><span class="w"> </span><span class="nt">"acc"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.2083</span><span class="p">,</span><span class="w"> </span><span class="nt">"ckpt"</span><span class="p">:</span><span class="w"> </span><span class="s2">"&lt;checkpoint&gt;"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="nt">"&lt;family&gt;"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"benchmarks"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"medqa"</span><span class="p">:</span><span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">"acc"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.4</span><span class="p">,</span><span class="w">    </span><span class="nt">"n"</span><span class="p">:</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w">  </span><span class="nt">"ckpt"</span><span class="p">:</span><span class="w"> </span><span class="s2">"&lt;checkpoint&gt;"</span><span class="p">,</span><span class="w"> </span><span class="nt">"record"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ev-…"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"medmcqa"</span><span class="p">:</span><span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nt">"acc"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.3517</span><span class="p">,</span><span class="w"> </span><span class="nt">"n"</span><span class="p">:</span><span class="w"> </span><span class="mi">290</span><span class="p">,</span><span class="w"> </span><span class="nt">"ckpt"</span><span class="p">:</span><span class="w"> </span><span class="s2">"&lt;checkpoint&gt;"</span><span class="p">,</span><span class="w"> </span><span class="nt">"record"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ev-…"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
-<p>and one <code>measured_on</code> edge per (model, concept) with <code>acc</code> and <code>n</code>. At HEAD 26 nodes carry
-<code>eval_accuracy</code> (6 <code>concept</code>, 18 <code>specialty</code>, the <code>root</code> and the <code>gate</code>), and there are 104
-<code>measured_on</code> edges. Every per-benchmark entry records <code>ckpt</code>, the exact checkpoint that produced it.</p>
+<p>and one <code>measured_on</code> edge per (model, concept) that carries the same readings:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span><span class="w"> </span><span class="nt">"from"</span><span class="p">:</span><span class="w"> </span><span class="s2">"model-kos-v4"</span><span class="p">,</span><span class="w"> </span><span class="nt">"to"</span><span class="p">:</span><span class="w"> </span><span class="s2">"concept-pharmacology"</span><span class="p">,</span><span class="w"> </span><span class="nt">"rel"</span><span class="p">:</span><span class="w"> </span><span class="s2">"measured_on"</span><span class="p">,</span><span class="w"> </span><span class="nt">"built_by"</span><span class="p">:</span><span class="w"> </span><span class="s2">"enrich_graph"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"readings"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"benchmark"</span><span class="p">:</span><span class="w"> </span><span class="s2">"bench-medqa"</span><span class="p">,</span><span class="w"> </span><span class="nt">"acc"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="nt">"n"</span><span class="p">:</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="nt">"ckpt"</span><span class="p">:</span><span class="w"> </span><span class="s2">"&lt;checkpoint&gt;"</span><span class="p">,</span><span class="w"> </span><span class="nt">"record"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ev-…"</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="err">…</span><span class="w"> </span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"basis"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w"> </span><span class="s2">"ev-…"</span><span class="p">,</span><span class="w"> </span><span class="err">…</span><span class="w"> </span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"via"</span><span class="p">:</span><span class="w"> </span><span class="s2">"one reading for each benchmark; no value is pooled over benchmarks"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"readings_on"</span><span class="p">:</span><span class="w"> </span><span class="s2">"two sets of weights of one family"</span><span class="w"> </span><span class="p">}</span>
+</code></pre></div>
+<p>A family has no <code>acc</code> or <code>n</code> of its own, and neither has the edge. Readings are in the benchmark order
+above, one per benchmark on which the concept has a question. <code>readings_on</code> marks an edge whose
+readings name more than one checkpoint: KOS-V4 is read on the instruct model for three benchmarks and
+on the pre-trained model for two.</p>
+<p>Counts on the live site since 2026-11-28 (panAtlas <code>cb4fc4ac</code>): 34 nodes carry <code>eval_accuracy</code>
+(23 <code>specialty</code>, 9 <code>concept</code>, the <code>root</code> and the <code>gate</code>); 136 <code>measured_on</code> edges, 34 for each of
+KOS-V4, KOS-V5, BioMedLM and Qwen3-4B-Instruct; 548 readings (MedMCQA 132, AfriMed-QA 132,
+PubMedQA 108, MedXpertQA 96, MedQA 80). Many rest on few questions: 332 on fewer than 30. The
+explorer shows one benchmark at a time and dims a reading with fewer than 30 questions; it shows no
+figure pooled over benchmarks.</p>
 <h2 id="registry-scores-model_scores-and-scores">Registry scores: <code>model_scores</code> and <code>scores</code><a class="headerlink" href="#registry-scores-model_scores-and-scores" title="Permanent link">&para;</a></h2>
 <p>Two fields of <code>benchmarks_llm.json</code> carry results (see <a href="../benchmarks/">Benchmarks</a>):</p>
 <table>

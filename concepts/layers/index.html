@@ -1980,8 +1980,8 @@ the same way, as evidence with provenance, and become panAtlas facts only after 
 </tr>
 <tr>
 <td>Per-concept accuracy</td>
-<td>Per-item correctness joined to the item mapping</td>
-<td><code>measured_on</code> with <code>acc</code>, <code>n</code>; <code>eval_accuracy</code> with <code>ckpt</code></td>
+<td>Per-item correctness joined to the item mapping, one reading per benchmark (never pooled)</td>
+<td><code>measured_on</code> with <code>readings</code> and <code>basis</code> (ledger records); <code>eval_accuracy</code> by benchmark with <code>ckpt</code> and <code>record</code></td>
 </tr>
 <tr>
 <td>Artifact type of a benchmark</td>
