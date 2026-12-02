@@ -151,7 +151,10 @@ Returns `count`, a `note` that values compare only within one benchmark, and `re
 `/benchmarks` takes `q`, `type`, `domain`, `capability` (a capability id such as `cap-clinical-knowledge`) and `limit`
 (default 25, at most 150). It returns `count`, `interpreted_as`, `coverage`, `capabilities[]` and `results[]` with
 `id`, `name`, `type`, `domain`, `metric`, `testing_type`, `measures`, `run_status`, `n_models_scored` and the
-`leader` where models were scored.
+`leader` where models were scored. It also finds, by words, benchmark records that have no suite in the scores
+index. Such a row says either "measured in the evidence ledger; not in the scores index", with `measured_records` and
+`measured_subjects` (counts of public ledger records only), or "no measured results on record". A type or capability
+filter leaves these rows out.
 
 `/benchmarks/{id}` accepts an id or a name and `limit` (default 40, at most 120). It returns the suite record
 (above) merged with the benchmark's public catalog fields (`measures`, `composition`, `testing_type`, `arm`, `tests`,
@@ -210,7 +213,8 @@ so on), `url`, `links` grouped by relation (incoming relations suffixed ` (in)`,
 values such as `value` and `metric` kept; a `measured_on` link carries its `readings`, one per benchmark, and a
 training link read from a model card carries `split` and `via`), `link_count`, and an `evaluation` block for models
 and evaluated benchmarks. A concept node carries `eval_accuracy` (by family and benchmark, no pooled value) and a
-model node `card_training` (the notes read from its model card). Unknown id: 404.
+model node `card_training` (the notes read from its model card). An evaluation node may carry `measured_records`
+and `measured_subjects`: counts of public ledger records only. Unknown id: 404.
 
 `/neighborhood` takes `ids` (comma-separated, at most 12). It returns `nodes[]` (each with `role: seed` or `link`, up
 to 14 links per seed) and `edges[]` of `{from, to, rel}`, at most 400.
@@ -324,6 +328,10 @@ The evaluation records themselves are described in [Evaluation records](../metad
   record answers `usable: false` with a `usable_note`. Record visibility and data access are separate values: every
   registered dataset's record is indexed and public, credentialed ones such as MIMIC included, and the data itself is
   never served. 6,658 nodes, 18,881 edges, 728 datasets.
+- **Fields, 2026-12-02 (the version stays 1.5.0).** `/benchmarks` also finds, by words, benchmark records with no
+  suite in the scores index; such a row gives `measured_records` and `measured_subjects` (counts of public ledger
+  records only) or says "no measured results on record", in place of `n_models_scored` 0. Evaluation nodes in `/node`
+  may carry the same two counts.
 - **Fields and data, 2026-11-28 (the version stays 1.4.0).** `/node` serves three things it left out before: the
   `readings` of each `measured_on` link (one per benchmark of MedQA, MedMCQA, PubMedQA, MedXpertQA and AfriMed-QA,
   each with `acc`, `n`, `ckpt` and the ledger `record`; no value is pooled over benchmarks), `split` and `via` on
