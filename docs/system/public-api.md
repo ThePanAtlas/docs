@@ -8,7 +8,7 @@ explorer uses ([Web site](web-site.md#rest-routes-panatlasv1-gated)).
 | Property | Value |
 |---|---|
 | Base URL | `https://panatlas.net/wp-json/panatlas/public/v1` |
-| Version | 1.4.0 (2026-11-24) |
+| Version | 1.5.0 (2026-12-02) |
 | Methods | `GET` only |
 | Auth | None |
 | Rate limit | 240 requests per client address per minute; requests from the web host itself are exempt. Over the limit: HTTP 429, code `rate_limited` |
@@ -81,6 +81,7 @@ Links into the explorer are returned as `https://panatlas.net/#node=<id>`.
 | `GET /ontologies/{slug}` | `get_ontology` | One registered ontology in full |
 | `GET /skills` | `search_skills` | The skill register: tasks that produce a named artifact for a recipient, not a score |
 | `GET /skills/{slug}` | `get_skill` | One registered skill in full |
+| `GET /records` | `search_records` | Tools, methods, models, projects, evaluations and constraints of the graph, by type |
 | `GET /teaser/{part}` | (none) | Public binary geometry of the document universe |
 | `GET /openapi.json` | (none) | The OpenAPI description |
 | `GET /tools.json` | (none) | `{instructions, tools[]}` for LLM clients |
@@ -260,6 +261,14 @@ make, when it refuses, its rule packs with each one's release and freshness, and
 gold cases serves accuracy `null` and says no accuracy is claimed. A skill score measures a procedure: it never enters
 the benchmark files and is not comparable with a model's benchmark score.
 
+#### `GET /records`
+
+`type` (required) is one of `tool`, `method`, `model`, `project`, `evaluation`, `constraint`. Optional `q`, `limit`
+(default 25, at most 100) and `offset`. Without `q` the route lists every record of the type by label. Each result
+gives the node brief with its licence, data access, intake status, open criteria and the not-usable mark where one is
+set. An unknown or missing `type` returns 400 with the list of types. The route reads the same public graph copy as
+`/node` and `/search`, so a record that is not visible is never returned.
+
 #### `GET /teaser/{part}`
 
 `part` is one of `xy`, `color`, `nodes`, `edges`. Returns the public low-resolution universe geometry as
@@ -306,6 +315,15 @@ The evaluation records themselves are described in [Evaluation records](../metad
 
 ## Changelog
 
+- **1.5.0 (2026-12-02).** New route `GET /records` and tool `search_records`: the records of the graph by type
+  (`tool`, `method`, `model`, `project`, `evaluation`, `constraint`), with optional `q`, `limit` (default 25, at most
+  100) and `offset`. Each result gives the node brief plus licence, data access, intake status, open criteria and the
+  not-usable mark. Since the 1.4.0 data note: every catalog record has a graph node; data-type, access-class,
+  constraint and placement nodes, each grounded in a Wikipedia article or naming the nearest one; `/node` serves
+  project fields and a data type's grounding (`fit`, `article_is`, `wikidata_qid`, `wikipedia_lead`); a provisional
+  record answers `usable: false` with a `usable_note`. Record visibility and data access are separate values: every
+  registered dataset's record is indexed and public, credentialed ones such as MIMIC included, and the data itself is
+  never served. 6,658 nodes, 18,881 edges, 728 datasets.
 - **Fields and data, 2026-11-28 (the version stays 1.4.0).** `/node` serves three things it left out before: the
   `readings` of each `measured_on` link (one per benchmark of MedQA, MedMCQA, PubMedQA, MedXpertQA and AfriMed-QA,
   each with `acc`, `n`, `ckpt` and the ledger `record`; no value is pooled over benchmarks), `split` and `via` on
