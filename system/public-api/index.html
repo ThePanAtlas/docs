@@ -1424,6 +1424,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#get-records" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /records
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#get-teaserpart" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1886,6 +1897,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#get-records" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /records
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#get-teaserpart" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1975,7 +1997,7 @@ explorer uses (<a href="../web-site/#rest-routes-panatlasv1-gated">Web site</a>)
 </tr>
 <tr>
 <td>Version</td>
-<td>1.4.0 (2026-11-24)</td>
+<td>1.5.0 (2026-12-02)</td>
 </tr>
 <tr>
 <td>Methods</td>
@@ -2162,6 +2184,11 @@ explorer uses (<a href="../web-site/#rest-routes-panatlasv1-gated">Web site</a>)
 <td><code>GET /skills/{slug}</code></td>
 <td><code>get_skill</code></td>
 <td>One registered skill in full</td>
+</tr>
+<tr>
+<td><code>GET /records</code></td>
+<td><code>search_records</code></td>
+<td>Tools, methods, models, projects, evaluations and constraints of the graph, by type</td>
 </tr>
 <tr>
 <td><code>GET /teaser/{part}</code></td>
@@ -2428,6 +2455,12 @@ the artifact and its row shape, the verdict enum with exit codes, the determinis
 make, when it refuses, its rule packs with each one's release and freshness, and its gold-case count. A skill with no
 gold cases serves accuracy <code>null</code> and says no accuracy is claimed. A skill score measures a procedure: it never enters
 the benchmark files and is not comparable with a model's benchmark score.</p>
+<h4 id="get-records"><code>GET /records</code><a class="headerlink" href="#get-records" title="Permanent link">&para;</a></h4>
+<p><code>type</code> (required) is one of <code>tool</code>, <code>method</code>, <code>model</code>, <code>project</code>, <code>evaluation</code>, <code>constraint</code>. Optional <code>q</code>, <code>limit</code>
+(default 25, at most 100) and <code>offset</code>. Without <code>q</code> the route lists every record of the type by label. Each result
+gives the node brief with its licence, data access, intake status, open criteria and the not-usable mark where one is
+set. An unknown or missing <code>type</code> returns 400 with the list of types. The route reads the same public graph copy as
+<code>/node</code> and <code>/search</code>, so a record that is not visible is never returned.</p>
 <h4 id="get-teaserpart"><code>GET /teaser/{part}</code><a class="headerlink" href="#get-teaserpart" title="Permanent link">&para;</a></h4>
 <p><code>part</code> is one of <code>xy</code>, <code>color</code>, <code>nodes</code>, <code>edges</code>. Returns the public low-resolution universe geometry as
 <code>application/octet-stream</code>. This route is registered but not listed in <code>openapi.json</code> or <code>tools.json</code>.</p>
@@ -2505,6 +2538,15 @@ curl<span class="w"> </span>-s<span class="w"> </span><span class="s1">'https://
 <a href="../../metadata/benchmarks/">Benchmarks</a>.</p>
 <h2 id="changelog">Changelog<a class="headerlink" href="#changelog" title="Permanent link">&para;</a></h2>
 <ul>
+<li><strong>1.5.0 (2026-12-02).</strong> New route <code>GET /records</code> and tool <code>search_records</code>: the records of the graph by type
+  (<code>tool</code>, <code>method</code>, <code>model</code>, <code>project</code>, <code>evaluation</code>, <code>constraint</code>), with optional <code>q</code>, <code>limit</code> (default 25, at most
+  100) and <code>offset</code>. Each result gives the node brief plus licence, data access, intake status, open criteria and the
+  not-usable mark. Since the 1.4.0 data note: every catalog record has a graph node; data-type, access-class,
+  constraint and placement nodes, each grounded in a Wikipedia article or naming the nearest one; <code>/node</code> serves
+  project fields and a data type's grounding (<code>fit</code>, <code>article_is</code>, <code>wikidata_qid</code>, <code>wikipedia_lead</code>); a provisional
+  record answers <code>usable: false</code> with a <code>usable_note</code>. Record visibility and data access are separate values: every
+  registered dataset's record is indexed and public, credentialed ones such as MIMIC included, and the data itself is
+  never served. 6,658 nodes, 18,881 edges, 728 datasets.</li>
 <li><strong>Fields and data, 2026-11-28 (the version stays 1.4.0).</strong> <code>/node</code> serves three things it left out before: the
   <code>readings</code> of each <code>measured_on</code> link (one per benchmark of MedQA, MedMCQA, PubMedQA, MedXpertQA and AfriMed-QA,
   each with <code>acc</code>, <code>n</code>, <code>ckpt</code> and the ledger <code>record</code>; no value is pooled over benchmarks), <code>split</code> and <code>via</code> on
