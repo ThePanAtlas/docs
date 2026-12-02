@@ -2349,7 +2349,10 @@ returns 404 listing the suites that have them.</p>
 <p><code>/benchmarks</code> takes <code>q</code>, <code>type</code>, <code>domain</code>, <code>capability</code> (a capability id such as <code>cap-clinical-knowledge</code>) and <code>limit</code>
 (default 25, at most 150). It returns <code>count</code>, <code>interpreted_as</code>, <code>coverage</code>, <code>capabilities[]</code> and <code>results[]</code> with
 <code>id</code>, <code>name</code>, <code>type</code>, <code>domain</code>, <code>metric</code>, <code>testing_type</code>, <code>measures</code>, <code>run_status</code>, <code>n_models_scored</code> and the
-<code>leader</code> where models were scored.</p>
+<code>leader</code> where models were scored. It also finds, by words, benchmark records that have no suite in the scores
+index. Such a row says either "measured in the evidence ledger; not in the scores index", with <code>measured_records</code> and
+<code>measured_subjects</code> (counts of public ledger records only), or "no measured results on record". A type or capability
+filter leaves these rows out.</p>
 <p><code>/benchmarks/{id}</code> accepts an id or a name and <code>limit</code> (default 40, at most 120). It returns the suite record
 (above) merged with the benchmark's public catalog fields (<code>measures</code>, <code>composition</code>, <code>testing_type</code>, <code>arm</code>, <code>tests</code>,
 <code>tier</code>, <code>gated</code>, <code>higher_better</code>, <code>verified_published</code>, <code>provenance</code>, …), <code>project</code> and <code>eval_type</code> for imaging and
@@ -2417,7 +2420,8 @@ so on), <code>url</code>, <code>links</code> grouped by relation (incoming relat
 values such as <code>value</code> and <code>metric</code> kept; a <code>measured_on</code> link carries its <code>readings</code>, one per benchmark, and a
 training link read from a model card carries <code>split</code> and <code>via</code>), <code>link_count</code>, and an <code>evaluation</code> block for models
 and evaluated benchmarks. A concept node carries <code>eval_accuracy</code> (by family and benchmark, no pooled value) and a
-model node <code>card_training</code> (the notes read from its model card). Unknown id: 404.</p>
+model node <code>card_training</code> (the notes read from its model card). An evaluation node may carry <code>measured_records</code>
+and <code>measured_subjects</code>: counts of public ledger records only. Unknown id: 404.</p>
 <p><code>/neighborhood</code> takes <code>ids</code> (comma-separated, at most 12). It returns <code>nodes[]</code> (each with <code>role: seed</code> or <code>link</code>, up
 to 14 links per seed) and <code>edges[]</code> of <code>{from, to, rel}</code>, at most 400.</p>
 <h4 id="get-datasets-and-get-datasetsslug"><code>GET /datasets</code> and <code>GET /datasets/{slug}</code><a class="headerlink" href="#get-datasets-and-get-datasetsslug" title="Permanent link">&para;</a></h4>
@@ -2547,6 +2551,10 @@ curl<span class="w"> </span>-s<span class="w"> </span><span class="s1">'https://
   record answers <code>usable: false</code> with a <code>usable_note</code>. Record visibility and data access are separate values: every
   registered dataset's record is indexed and public, credentialed ones such as MIMIC included, and the data itself is
   never served. 6,658 nodes, 18,881 edges, 728 datasets.</li>
+<li><strong>Fields, 2026-12-02 (the version stays 1.5.0).</strong> <code>/benchmarks</code> also finds, by words, benchmark records with no
+  suite in the scores index; such a row gives <code>measured_records</code> and <code>measured_subjects</code> (counts of public ledger
+  records only) or says "no measured results on record", in place of <code>n_models_scored</code> 0. Evaluation nodes in <code>/node</code>
+  may carry the same two counts.</li>
 <li><strong>Fields and data, 2026-11-28 (the version stays 1.4.0).</strong> <code>/node</code> serves three things it left out before: the
   <code>readings</code> of each <code>measured_on</code> link (one per benchmark of MedQA, MedMCQA, PubMedQA, MedXpertQA and AfriMed-QA,
   each with <code>acc</code>, <code>n</code>, <code>ckpt</code> and the ledger <code>record</code>; no value is pooled over benchmarks), <code>split</code> and <code>via</code> on
